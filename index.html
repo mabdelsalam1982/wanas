@@ -329,7 +329,7 @@ function viewDadSettings(){
    <label class="f">رقم واتساب المدام (بكود الدولة)</label><input type="tel" id="momPhone" dir="ltr" placeholder="2010xxxxxxxx" value="${esc(getMomPhone())}">
    <button class="btn sec full" style="margin-top:8px" data-act="saveMomPhone">حفظ الرقم</button>
    <button class="btn ghost full" style="color:var(--bad);margin-top:10px" data-act="logout">خروج من الحساب</button></div>
-   <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٣</p>`;
+   <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٤</p>`;
 }
 
 
@@ -523,7 +523,7 @@ function viewSettings(){
    <p class="muted" style="margin-top:0">البيانات محفوظة على الموبايل ده. خدي نسخة كل أسبوع وابعتيها لنفسك على واتساب أو درايف.</p>
    <div class="grid2"><button class="btn sec" data-act="exportData">⬇️ نزّلي نسخة</button><button class="btn sec" data-act="importData">⬆️ رجّعي نسخة</button></div>
   </div>
-  <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٣</p>`;
+  <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٤</p>`;
 }
 
 /* ========= الشيت ========= */
@@ -648,9 +648,19 @@ function buildReport(mk){
   }
   return L.join('\n');
 }
+// يفتح واتساب العادي (com.whatsapp) على أندرويد، مش البيتا أو البيزنس
+function goWa(ph,text){
+  const web=`https://wa.me/${ph}${text?'?text='+encodeURIComponent(text):''}`;
+  if(/Android/i.test(navigator.userAgent)){
+    const q=`phone=${ph}${text?'&text='+encodeURIComponent(text):''}`;
+    location.href=`intent://send/?${q}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+    return;
+  }
+  window.open(web,'_blank');
+}
 function sendText(text){
-  const ph=(S.settings.dadPhone||'').replace(/\D/g,'');
-  if(ph){window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`,'_blank');return}
+  const ph=cleanPhone(S.settings.dadPhone);
+  if(ph){goWa(ph,text);return}
   if(navigator.share){navigator.share({text}).catch(()=>{});return}
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank');
 }
@@ -761,7 +771,7 @@ const A={
 const PK='wanas_mom_phone';
 function getMomPhone(){try{return localStorage.getItem(PK)||''}catch(e){return''}}
 function cleanPhone(v){let p=toLatin(String(v||'')).replace(/[^\d]/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('01')&&p.length===11)p='2'+p;if(p.startsWith('05')&&p.length===10)p='966'+p.slice(1);return p}
-function openWa(ph){window.open(`https://wa.me/${ph}`,'_blank')}
+function openWa(ph){goWa(ph,'')}
 function phoneSheet(title,cur,fn){openSheet(title,`<label class="f">رقم الواتساب</label><input type="tel" name="ph" dir="ltr" required value="${esc(cur)}" placeholder="مثلًا 01012345678">
   <p class="muted small">ممكن تكتبه بالشكل العادي، وأنا أضيف كود الدولة لوحدي.</p>`,f=>{const p=cleanPhone(f.ph);if(p.length<10){toast('الرقم مش مظبوط');return false}fn(p)},'حفظ واتصل')}
 async function dadSend(row){
