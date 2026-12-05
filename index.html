@@ -100,6 +100,7 @@ svg.spark{width:100%;height:70px}
   <button data-act="nav" data-tab="baby"><span>🍼</span>أنس</button>
 </nav>
 <div id="sheetWrap" class="hidden"><div class="sheet"><div class="sheetHead"><b id="sheetTitle"></b><button type="button" class="iconbtn" data-act="closeSheet">✕</button></div><form id="sheetForm" autocomplete="off"></form></div></div>
+<script src="supabase.js"></script>
 <input type="file" id="importFile" accept="application/json" hidden>
 <div id="toast"></div>
 
@@ -148,7 +149,7 @@ function defaults(){
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.v)S=defaults();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ مقدرتش أحفظ')}}
+function save(local){S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ مقدرتش أحفظ')}if(!local)schedulePush()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const cat=id=>S.categories.find(c=>c.id===id)||S.categories[S.categories.length-1];
 const kidById=id=>S.kids.find(k=>k.id===id);
@@ -156,18 +157,191 @@ const babyKid=()=>S.kids.find(k=>k.isBaby);
 
 /* ========= الحالة ========= */
 let tab='today',kidView=null,moneyMonth=mKey(),onSave=null,draft=[];
+/* ========= السحابة (Supabase) ========= */
+const SB_URL='https://ijjxotpdoyxvqciwrxtx.supabase.co';
+const SB_KEY='sb_publishable_Ab-FcVGc3fh7b5vE32R0cA_JQKAYPFL';
+let sb=null;
+try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'wanas_auth'}})}catch(e){}
+const CK='wanas_cloud';
+let C={};try{C=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
+function saveC(){try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
+let pushT=null,dirty=false,syncing=false;
+const isMom=()=>C.role==='mom'&&C.familyId,isDad=()=>C.role==='dad'&&C.familyId;
+function schedulePush(){if(!isMom())return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,1500)}
+const localDate=iso=>ymd(new Date(iso));
+function buildShared(){
+  const sh=S.settings.share,mk=mKey(),out={momName:S.settings.momName,at:new Date().toISOString(),month:mk};
+  const money=k=>{const st=monthStats(k);return{month:k,income:st.income,spent:st.spent,budget:st.budget,byCat:sh.money==='details'?S.categories.map(c=>({icon:c.icon,name:c.name,budget:c.budget,spent:sum(st.ex.filter(e=>e.cat===c.id))})).filter(x=>x.spent||x.budget):null}};
+  if(sh.money!=='none'){const d=new Date();out.money=money(mk);out.prevMoney=money(mKey(new Date(d.getFullYear(),d.getMonth()-1,1)))}
+  out.requests=S.requests.filter(r=>r.status==='open').map(r=>({id:r.id,date:r.date,amount:r.amount,reason:r.reason}));
+  if(sh.kids)out.kids=S.kids.filter(k=>!k.isBaby).map(k=>({name:k.name,age:k.age,grade:k.grade,school:k.school,
+    lessons:k.lessons.map(l=>({subject:l.subject,teacher:l.teacher,days:l.days,time:l.time,fee:l.fee,paid:!!(l.paid||{})[mk]})),
+    exams:k.exams.filter(x=>dayDiff(x.date)>=-30).map(x=>({title:x.title,date:x.date,result:x.result||''}))}));
+  if(sh.baby){const B=S.baby,bk=babyKid(),g=[...B.growth].sort((a,b)=>a.date.localeCompare(b.date));
+    out.baby={name:bk?bk.name:'البيبي',age:bk?bk.age:'',growth:g.slice(-6),
+      next:B.vaccines.filter(v=>!v.done&&v.date).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2),
+      vacDone:B.vaccines.filter(v=>v.done).length,vacAll:B.vaccines.length,milestones:B.milestones.slice(-5).reverse()}}
+  return out;
+}
+async function push(){
+  if(!sb||!isMom()||!navigator.onLine||!dirty)return;
+  try{
+    const now=new Date().toISOString();
+    const a=await sb.from('family_data').update({data:S,updated_at:now}).eq('family_id',C.familyId);if(a.error)throw a.error;
+    const b=await sb.from('family_shared').update({data:buildShared(),updated_at:now}).eq('family_id',C.familyId);if(b.error)throw b.error;
+    dirty=false;C.lastSync=now;C.syncErr='';saveC();
+  }catch(e){C.syncErr=String(e.message||e);saveC()}
+}
+async function pullMom(){
+  const {data,error}=await sb.from('family_data').select('data,updated_at').eq('family_id',C.familyId).maybeSingle();
+  if(error)throw error;
+  const R=data&&data.data;
+  if(R&&R.v&&(R._ts||0)>(S._ts||0)&&!dirty){S=R;save(true)}
+  else if(!R||!R.v){dirty=true;await push()}
+  // حوالات ورسايل بابا
+  const act=await sb.from('dad_actions').select('*').eq('family_id',C.familyId).eq('processed',false).order('created_at');
+  if(act.error||!act.data.length)return;
+  const ids=[];S.dadNotes=S.dadNotes||[];let tr=0,nt=0;
+  for(const a of act.data){
+    if(a.kind==='transfer'){
+      if(!S.incomes.some(x=>x.id==='d'+a.id)){S.incomes.push({id:'d'+a.id,date:localDate(a.created_at),amount:+a.amount,note:a.note||'حوالة من بابا',ts:Date.now()});tr++}
+      if(a.request_id){const r=S.requests.find(x=>x.id===a.request_id);if(r)r.status='done'}
+    }else if(!S.dadNotes.some(x=>x.id===a.id)){S.dadNotes.push({id:a.id,text:a.note,date:localDate(a.created_at)});nt++}
+    ids.push(a.id);
+  }
+  save();
+  await sb.from('dad_actions').update({processed:true}).in('id',ids);
+  if(tr)toast(`وصلت ${fmt(tr)} حوالة من بابا 💚`);else if(nt)toast('رسالة جديدة من بابا 💌');
+}
+async function pullDad(){
+  const sh=await sb.from('family_shared').select('data,updated_at').eq('family_id',C.familyId).maybeSingle();
+  if(sh.error)throw sh.error;
+  C.shared=sh.data?sh.data.data:{};
+  const act=await sb.from('dad_actions').select('*').eq('family_id',C.familyId).order('created_at',{ascending:false}).limit(20);
+  if(!act.error)C.actions=act.data;
+  const mem=await sb.from('members').select('name,role').eq('family_id',C.familyId);
+  if(!mem.error)C.members=mem.data;
+  C.lastSync=new Date().toISOString();C.syncErr='';saveC();
+}
+async function sync(manual){
+  if(!sb||!C.familyId||syncing||!navigator.onLine){if(manual&&!navigator.onLine)toast('مفيش نت دلوقتي');return}
+  syncing=true;
+  try{if(isMom()){if(dirty)await push();await pullMom()}else if(isDad())await pullDad();if(manual)toast('اتزامن ✓')}
+  catch(e){C.syncErr=String(e.message||e);saveC();if(manual)toast('المزامنة ما نجحتش')}
+  syncing=false;
+  if(!$('#sheetWrap').classList.contains('hidden'))return;
+  render();
+}
+async function afterLogin(name){
+  const {data:{user}}=await sb.auth.getUser();if(!user)throw new Error('no user');
+  C.email=user.email;
+  const m=await sb.from('members').select('family_id,role,name').eq('user_id',user.id).maybeSingle();
+  if(m.error)throw m.error;
+  if(!m.data){saveC();roleSheet(name);return}
+  C.role=m.data.role;C.familyId=m.data.family_id;C.name=m.data.name;
+  if(C.role==='mom'){const f=await sb.from('families').select('invite_code').eq('id',C.familyId).maybeSingle();C.invite=f.data&&f.data.invite_code}
+  saveC();
+  if(C.role==='mom'){
+    const {data}=await sb.from('family_data').select('data').eq('family_id',C.familyId).maybeSingle();
+    const R=data&&data.data;
+    if(R&&R.v){const hasLocal=S.expenses.length||S.incomes.length||S.kids.some(k=>k.lessons.length);
+      if(!hasLocal||confirm('فيه بيانات محفوظة في حسابك. أجيبها على الموبايل ده بدل البيانات اللي عليه؟')){S=R;save(true)}else{dirty=true;await push()}}
+    else{S.settings.setupDone=true;if(!S.settings.momName)S.settings.momName=C.name||'';dirty=true;await push()}
+  }else await pullDad();
+  closeSheet();tab='today';render();toast('أهلًا بيك في وَنَس ✓');
+}
+function authSheet(mode='login'){
+  openSheet(mode==='login'?'دخول بحساب':'حساب جديد',`
+   <div class="chips" style="margin-bottom:6px"><label class="chip"><input type="radio" name="m" value="login" ${mode==='login'?'checked':''} data-act="authMode" data-m="login"><span>عندي حساب</span></label><label class="chip"><input type="radio" name="m" value="signup" ${mode==='signup'?'checked':''} data-act="authMode" data-m="signup"><span>حساب جديد</span></label></div>
+   ${mode==='signup'?'<label class="f">الاسم</label><input type="text" name="name" required placeholder="اسمك">':''}
+   <label class="f">الإيميل</label><input type="email" name="email" required dir="ltr" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:17px">
+   <label class="f">الباسورد (٦ حروف أو أرقام على الأقل)</label><input type="password" name="pass" required minlength="6" dir="ltr" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:17px">
+   <p class="muted small" id="authMsg"></p>`,
+   f=>{doAuth(mode,f);return false},mode==='login'?'دخول':'اعمل الحساب');
+}
+async function doAuth(mode,f){
+  if(!sb){toast('مفيش اتصال بالسيرفر');return}
+  const msg=$('#authMsg');msg.textContent='لحظة…';
+  try{
+    const email=f.email.trim(),password=f.pass;
+    const r=mode==='login'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{data:{name:f.name}}});
+    if(r.error)throw r.error;
+    if(!r.data.session){msg.textContent='الحساب اتعمل، بس محتاج تأكيد من الإيميل. افتحي الإيميل وأكدي، وبعدين ادخلي.';return}
+    await afterLogin(f.name||'');
+  }catch(e){const t=String(e.message||e);
+    msg.textContent=/Invalid login/i.test(t)?'الإيميل أو الباسورد غلط':/already registered/i.test(t)?'الإيميل ده عنده حساب، اختاري «عندي حساب»':/network|fetch/i.test(t)?'مفيش نت أو السيرفر مش متاح':'حصلت مشكلة: '+t}
+}
+function roleSheet(name){
+  openSheet('مين هيستخدم الحساب ده؟',`
+   <input type="hidden" name="name" value="${esc(name)}">
+   <label class="check"><input type="radio" name="role" value="mom" checked> أنا الأم — أعمل حساب للأسرة وأدير البيت</label>
+   <label class="check"><input type="radio" name="role" value="dad"> أنا الأب — معايا كود الأسرة</label>
+   <label class="f">الاسم</label><input type="text" name="nm" value="${esc(name)}" required>
+   <label class="f">كود الأسرة (للأب بس)</label><input type="text" name="code" dir="ltr" placeholder="مثلًا A1B2C3" style="text-transform:uppercase">
+   <p class="muted small" id="roleMsg">الكود بيظهر عند الأم في الإعدادات بعد ما تعمل حسابها.</p>`,
+   f=>{doRole(f);return false},'كمّل');
+}
+async function doRole(f){
+  const msg=$('#roleMsg');msg.textContent='لحظة…';
+  try{
+    if(f.role==='mom'){const r=await sb.rpc('create_family',{p_name:f.nm});if(r.error)throw r.error}
+    else{if(!f.code.trim()){msg.textContent='اكتب كود الأسرة';return}const r=await sb.rpc('join_family',{p_code:f.code,p_name:f.nm});if(r.error)throw r.error}
+    if(f.role==='mom'&&!S.settings.momName)S.settings.momName=f.nm;
+    await afterLogin(f.nm);
+  }catch(e){const t=String(e.message||e);msg.textContent=/wrong code/.test(t)?'الكود غلط، راجعه مع المدام':/already has dad/.test(t)?'الأسرة دي فيها حساب أب بالفعل':'حصلت مشكلة: '+t}
+}
+async function logout(){if(!confirm('تخرج من الحساب؟ البيانات اللي على الموبايل هتفضل زي ما هي.'))return;try{await sb.auth.signOut()}catch(e){}C={};saveC();tab='today';render();toast('خرجت من الحساب')}
+
+/* ========= ركن الأب ========= */
+function viewDad(){
+  const D=C.shared||{},me=C.name||'';
+  head(`أهلًا${me?' يا '+esc(me):''} 👋`,C.lastSync?'آخر تحديث: '+dateLabel(localDate(C.lastSync))+' '+new Date(C.lastSync).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'');
+  $('#top').innerHTML=$('#top').innerHTML.replace('data-tab="settings"','data-tab="dadset"');
+  const off='<div class="empty">المدام مختارة ما تشاركش القسم ده.</div>';
+  const mon=m=>{if(!m)return'';const [y,mm]=m.month.split('-').map(Number);const p=m.budget?Math.min(100,m.spent/m.budget*100):0;
+    return `<div class="muted" style="margin-top:6px">${MONTHS[mm-1]}</div><div class="grid2"><div class="stat"><span class="muted">وصل</span><b style="color:var(--acc)">${fmt(m.income)} ج</b></div><div class="stat"><span class="muted">اتصرف</span><b style="color:var(--pri)">${fmt(m.spent)} ج</b></div></div>${m.budget?`<div class="muted small" style="margin-top:6px">من ميزانية ${fmt(m.budget)} ج</div><div class="bar"><i class="${p>95?'bad':p>80?'warn':''}" style="width:${p}%"></i></div>`:''}
+    ${m.byCat?m.byCat.map(c=>`<div class="row between" style="margin-top:6px"><span>${c.icon} ${esc(c.name)}</span><span>${fmt(c.spent)}${c.budget?' / '+fmt(c.budget):''} ج</span></div>`).join(''):''}`};
+  const dow=new Date().getDay();
+  return `
+  ${!D.at?'<div class="card tip"><p>لسه مفيش بيانات من البيت. أول ما المدام تستخدم التطبيق، هتظهر هنا.</p></div>':''}
+  <div class="card"><h2>طلبات من البيت <small>${D.requests&&D.requests.length?fmt(D.requests.length):''}</small></h2>
+   ${D.requests&&D.requests.length?D.requests.map(r=>`<div class="item"><div class="ic">🙏</div><div class="grow"><div class="t">${fmt(r.amount)} ج — ${esc(r.reason)}</div><div class="s">${dateLabel(r.date)}</div></div><button class="btn sm" data-act="dadTransfer" data-req="${esc(r.id)}" data-amt="${+r.amount}" data-why="${esc(r.reason)}">حولت ✓</button></div>`).join(''):'<div class="empty">مفيش طلبات مستنية.</div>'}
+   <div class="grid2" style="margin-top:8px"><button class="btn sec" data-act="dadTransfer">+ سجل حوالة</button><button class="btn sec" data-act="dadNote">💌 رسالة للبيت</button></div>
+  </div>
+  <div class="card"><h2>فلوس البيت</h2>${D.money?mon(D.money)+(D.prevMoney&&D.prevMoney.spent?`<details style="margin-top:10px"><summary class="muted">الشهر اللي فات</summary>${mon(D.prevMoney)}</details>`:''):off}</div>
+  <div class="card"><h2>العيال</h2>${D.kids?D.kids.map((k,i)=>{const tl=k.lessons.filter(l=>(l.days||[]).includes(dow));const ex=k.exams.filter(x=>dayDiff(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];const res=k.exams.filter(x=>x.result);const unpaid=k.lessons.filter(l=>+l.fee&&!l.paid).length;
+     return `<div class="item"><div class="avatar" style="width:42px;height:42px;font-size:18px;background:${COLORS[i%COLORS.length]}">${esc(k.name[0]||'')}</div><div class="grow"><div class="t">${esc(k.name)} <span class="muted">${esc(k.grade||k.age||'')}</span></div>
+     <div class="s">${k.lessons.length?fmt(k.lessons.length)+' درس':'مفيش دروس متسجلة'}${tl.length?' · النهارده: '+tl.map(l=>esc(l.subject)+' '+timeLabel(l.time)).join('، '):''}${unpaid?' · '+fmt(unpaid)+' لسه ما اتدفعش':''}</div>
+     ${ex?`<div class="s">📝 ${esc(ex.title)} — ${dateLabel(ex.date)}</div>`:''}${res.length?`<div class="s">⭐ ${esc(res[res.length-1].title)}: ${esc(res[res.length-1].result)}</div>`:''}</div></div>`}).join(''):off}</div>
+  <div class="card"><h2>🍼 ${D.baby?esc(D.baby.name):'البيبي'}</h2>${D.baby?(()=>{const B=D.baby,g=B.growth[B.growth.length-1];return `
+     ${g?`<div>آخر قياس: <b>${g.weight?g.weight+' كجم':''}${g.weight&&g.height?' · ':''}${g.height?g.height+' سم':''}</b> <span class="muted">(${dateLabel(g.date)})</span></div>`:'<div class="muted">لسه مفيش قياسات.</div>'}
+     ${spark(B.growth.filter(x=>+x.weight).map(x=>({v:+x.weight})))}
+     <div class="muted" style="margin-top:6px">التطعيمات: ${fmt(B.vacDone)} من ${fmt(B.vacAll)}${B.next&&B.next[0]?' · الجاي: '+esc(B.next[0].name)+' '+dateLabel(B.next[0].date):''}</div>
+     ${B.milestones.map(x=>`<div class="item"><div class="ic">🌟</div><div class="grow"><div class="t">${esc(x.text)}</div><div class="s">${dateLabel(x.date)}</div></div></div>`).join('')}`})():off}</div>
+  ${C.actions&&C.actions.length?`<div class="card"><h2>اللي بعته</h2>${C.actions.map(a=>`<div class="item"><div class="ic">${a.kind==='transfer'?'🏦':'💌'}</div><div class="grow"><div class="t">${a.kind==='transfer'?fmt(a.amount)+' ج':esc(a.note)}</div><div class="s">${a.kind==='transfer'&&a.note?esc(a.note)+' · ':''}${dateLabel(localDate(a.created_at))}</div></div><span class="tag ${a.processed?'':'warn'}">${a.processed?'وصلت':'لسه ما اتفتحتش'}</span></div>`).join('')}</div>`:''}
+  <div style="margin:12px 14px"><button class="btn sec full" data-act="syncNow">🔄 تحديث</button></div>`;
+}
+function viewDadSettings(){
+  head('الإعدادات','','backFromSettings');
+  return `<div class="card"><h2>الحساب</h2><div class="muted">${esc(C.email||'')}</div><div class="muted">الدور: الأب</div>
+   ${C.members?`<div class="muted">في الأسرة: ${C.members.map(m=>esc(m.name||'')+(m.role==='mom'?' (الأم)':' (الأب)')).join('، ')}</div>`:''}
+   <button class="btn ghost full" style="color:var(--bad);margin-top:10px" data-act="logout">خروج من الحساب</button></div>
+   <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫١</p>`;
+}
+
 
 /* ========= الشاشات ========= */
 function render(){
   document.querySelectorAll('nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  if(!S.settings.setupDone){$('#nav').style.display='none';$('#top').innerHTML='';$('#app').innerHTML=viewWelcome();return}
+  if(isDad()){$('#nav').style.display='none';$('#app').innerHTML=tab==='dadset'?viewDadSettings():viewDad();window.scrollTo(0,0);return}
+  if(!S.settings.setupDone&&!isMom()){$('#nav').style.display='none';$('#top').innerHTML='';$('#app').innerHTML=viewWelcome();return}
   $('#nav').style.display='';
   const V={today:viewToday,money:viewMoney,kids:viewKids,baby:viewBaby,settings:viewSettings}[tab];
   $('#app').innerHTML=V();
   window.scrollTo(0,0);
 }
 function head(title,sub,back){
-  $('#top').innerHTML=`<div class="row">${back?`<button class="iconbtn" data-act="${back}">→</button>`:''}<div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div></div>${tab!=='settings'?'<button class="iconbtn" data-act="nav" data-tab="settings" aria-label="الإعدادات">⚙️</button>':''}`;
+  $('#top').innerHTML=`<div class="row">${back?`<button class="iconbtn" data-act="${back}">→</button>`:''}<div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div></div>${tab!=='settings'&&tab!=='dadset'?'<button class="iconbtn" data-act="nav" data-tab="settings" aria-label="الإعدادات">⚙️</button>':''}`;
 }
 
 function viewWelcome(){
@@ -175,7 +349,9 @@ function viewWelcome(){
   <h1>وَنَس</h1><p class="muted">رفيقك في تنظيم البيت والعيال.<br>المسافة ما تمنعش المشاركة ❤️</p>
   <div class="card" style="text-align:right"><label class="f">اسمك إيه؟</label><input type="text" id="wName" placeholder="اسمك">
   <p class="muted small">العيال الخمسة متسجلين جاهزين (لين، يوسف، أحمد، عمر، أنس)، وتقدري تعدلي عليهم بعدين.</p>
-  <button class="btn full" data-act="finishSetup">يلا نبدأ</button></div></div>`;
+  <button class="btn full" data-act="finishSetup">يلا نبدأ</button></div>
+  <div class="card" style="text-align:right"><b>عندك حساب، أو انت الأب؟</b><p class="muted small" style="margin:4px 0 10px">ادخل بحسابك عشان البيانات تتزامن بين موبايلات الأسرة.</p>
+  <button class="btn sec full" data-act="auth" data-m="login">دخول بحساب</button></div></div>`;
 }
 
 const TIPS=['خدي ربع ساعة لنفسك النهارده بعد ما العيال يناموا، كوباية شاي وهدوء. تستاهلي ❤️','خلي لين تساعد في ترتيب شنط المدرسة بالليل؛ الصبح هيبقى أهدى.','اسألي كل واحد من العيال سؤال واحد عن يومه على العشا.','لو قربتي من آخر الشهر: يوم ألعاب في البيت بيفرّح العيال من غير مصاريف.','كلمة حلوة لنفسك: إنتي شايلة بيت كامل، وده مش قليل.','حددي ميعاد ثابت لمكالمة الفيديو مع بابا كل أسبوع؛ العيال بيستنوه.','قسّمي مهمة صغيرة لكل طفل حسب سنه، وشجعيهم بالنجوم.'];
@@ -197,7 +373,8 @@ function viewToday(){
   const ls=lessonsOn(d.getDay()),up=upcoming(7),fees=dueFees(),st=monthStats(mKey());
   const tip=TIPS[(d.getDate()+d.getMonth())%TIPS.length];
   const pct=st.budget?Math.min(100,st.spent/st.budget*100):0;
-  return `
+  const notes=(S.dadNotes||[]).filter(n=>!n.seen);
+  return `${notes.length?`<div class="card tip"><h2>💌 من بابا</h2>${notes.map(n=>`<div class="item"><div class="grow"><div class="t">${esc(n.text)}</div><div class="s">${dateLabel(n.date)}</div></div><button class="btn sm sec" data-act="noteSeen" data-id="${n.id}">❤️ شفتها</button></div>`).join('')}</div>`:''}
   <div class="card"><h2>دروس النهارده <small>${ls.length?fmt(ls.length)+' درس':''}</small></h2>
    ${ls.length?ls.map(({k,l})=>`<div class="item"><div class="ic">📚</div><div class="grow"><div class="t">${esc(k.name)} — ${esc(l.subject)}</div><div class="s">${esc(l.teacher||'')}${l.place?' · '+esc(l.place):''}</div></div><span class="tag">${timeLabel(l.time)||'—'}</span></div>`).join(''):'<div class="empty">مفيش دروس النهارده. ضيفي الدروس من صفحة كل طفل.</div>'}
   </div>
@@ -311,7 +488,14 @@ function viewSettings(){
   head('الإعدادات','','backFromSettings');
   const sh=S.settings.share;
   const notif=('Notification' in window)?Notification.permission:'unsupported';
-  return `
+  const acct=isMom()?`<div class="card"><h2>الحساب والمزامنة <small>${C.syncErr?'⚠️':'✓'}</small></h2>
+   <div class="muted">${esc(C.email||'')}</div>
+   <div style="margin:10px 0;padding:12px;background:var(--pri2);border-radius:14px;text-align:center"><div class="muted">كود الأسرة — ابعتيه لبابا عشان يدخل</div><div style="font-size:30px;font-weight:800;letter-spacing:4px;direction:ltr">${esc(C.invite||'—')}</div>
+   <button class="btn sm" style="margin-top:6px" data-act="sendCode">ابعتي الكود على واتساب</button></div>
+   <div class="muted small">آخر مزامنة: ${C.lastSync?dateLabel(localDate(C.lastSync))+' '+new Date(C.lastSync).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'لسه'}${C.syncErr?' · فيه مشكلة: '+esc(C.syncErr):''}</div>
+   <div class="grid2" style="margin-top:8px"><button class="btn sec" data-act="syncNow">🔄 زامن دلوقتي</button><button class="btn ghost" style="color:var(--bad)" data-act="logout">خروج</button></div></div>`
+   :`<div class="card"><h2>الحساب والمزامنة</h2><p class="muted" style="margin-top:0">البيانات دلوقتي على الموبايل ده بس. ادخلي بحساب عشان تتحفظ أونلاين، وبابا يتابع اللي تختاري تشاركيه.</p><button class="btn full" data-act="auth" data-m="signup">اعملي حساب / ادخلي</button></div>`;
+  return `${acct}
   <div class="card"><h2>البيانات الأساسية</h2>
    <label class="f">اسمك</label><input type="text" id="setName" value="${esc(S.settings.momName)}">
    <label class="f">رقم واتساب الأب (بكود الدولة)</label><input type="tel" id="setPhone" value="${esc(S.settings.dadPhone)}" placeholder="9665xxxxxxxx" dir="ltr">
@@ -335,7 +519,7 @@ function viewSettings(){
    <p class="muted" style="margin-top:0">البيانات محفوظة على الموبايل ده. خدي نسخة كل أسبوع وابعتيها لنفسك على واتساب أو درايف.</p>
    <div class="grid2"><button class="btn sec" data-act="exportData">⬇️ نزّلي نسخة</button><button class="btn sec" data-act="importData">⬆️ رجّعي نسخة</button></div>
   </div>
-  <p class="muted small" style="text-align:center">وَنَس — النسخة الأولى ١٫٠</p>`;
+  <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫١</p>`;
 }
 
 /* ========= الشيت ========= */
@@ -549,15 +733,31 @@ const A={
     document.querySelectorAll('[data-budget]').forEach(i=>cat(i.dataset.budget).budget=+i.value||0);save();toast('اتحفظ ✓')},
   async enableNotif(){try{const p=await Notification.requestPermission();if(p==='granted'){toast('اتفعلت ✓');S.settings.notifDay='';dailyNotify()}else toast('محتاجين الإذن عشان التنبيهات')}catch(e){toast('مش متاح هنا')}render()},
   exportData(){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`wanas-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('النسخة نزلت ✓')},
-  importData(){$('#importFile').click()}
+  importData(){$('#importFile').click()},
+  auth(d){authSheet(d.m||'login')},
+  authMode(d){authSheet(d.m)},
+  logout(){logout()},
+  syncNow(){sync(true)},
+  sendCode(){sendText(`كود أسرتنا على وَنَس: ${C.invite}\nافتح التطبيق، ادخل بحساب جديد واختار «أنا الأب» واكتب الكود.\nhttps://mabdelsalam1982.github.io/wanas/`)},
+  noteSeen(d){const n=(S.dadNotes||[]).find(x=>String(x.id)===d.id);if(n)n.seen=true;save();render()},
+  dadTransfer(d){openSheet(d.req?'حولت للطلب ده':'سجل حوالة بعتها',`<label class="f">المبلغ (ج مصري)</label><input type="number" inputmode="decimal" name="amount" required min="1" value="${esc(d.amt||'')}">
+    <label class="f">ملاحظة</label><input type="text" name="note" value="${esc(d.why?'حوالة: '+d.why:'حوالة من بابا')}">`,
+    f=>{dadSend({kind:'transfer',amount:+f.amount,note:f.note,request_id:d.req||null});return false},'سجّل')},
+  dadNote(){openSheet('رسالة للبيت',`<textarea name="note" required placeholder="كلمة حلوة أو ملاحظة…"></textarea>`,f=>{dadSend({kind:'note',note:f.note});return false},'ابعت')}
 };
+async function dadSend(row){
+  try{const r=await sb.from('dad_actions').insert({family_id:C.familyId,...row});if(r.error)throw r.error;closeSheet();toast(row.kind==='transfer'?'اتسجلت، وهتظهر عندها ✓':'اتبعتت 💌');await sync()}
+  catch(e){toast(navigator.onLine?'ما اتبعتتش: '+(e.message||e):'مفيش نت دلوقتي')}
+}
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.v||!d.kids)throw 0;if(!confirm('النسخة دي هتحل محل البيانات الحالية. أكمل؟'))return;S=d;save();tab='today';render();toast('البيانات رجعت ✓')}catch(x){toast('الملف ده مش نسخة وَنَس')}};r.readAsText(f);e.target.value=''});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=A[el.dataset.act];if(!fn)return;e.preventDefault();if(el.closest('.item')&&el.tagName!=='BUTTON'&&e.target.closest('button')&&e.target.closest('button')!==el)return;fn(el.dataset,el)});
 
 /* ========= تشغيل ========= */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(()=>dailyNotify()).catch(()=>{})}else dailyNotify();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){dailyNotify();render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){dailyNotify();render();sync()}});
+window.addEventListener('online',()=>{dirty=dirty||false;sync()});
 render();
+(async()=>{if(!sb)return;try{const {data:{session}}=await sb.auth.getSession();if(session&&!C.familyId){await afterLogin('')}else if(session)sync();else if(C.familyId){C={};saveC();render()}}catch(e){}})();
 </script>
 </body>
 </html>
