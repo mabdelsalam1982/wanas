@@ -297,12 +297,13 @@ function viewDad(){
   const D=C.shared||{},me=C.name||'';
   head(`أهلًا${me?' يا '+esc(me):''} 👋`,C.lastSync?'آخر تحديث: '+dateLabel(localDate(C.lastSync))+' '+new Date(C.lastSync).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'');
   $('#top').innerHTML=$('#top').innerHTML.replace('data-tab="settings"','data-tab="dadset"');
-  const off='<div class="empty">المدام مختارة ما تشاركش القسم ده.</div>';
+  const off=D.at?'<div class="empty">المدام مختارة ما تشاركش القسم ده.</div>':'<div class="empty">لسه مفيش بيانات.</div>';
   const mon=m=>{if(!m)return'';const [y,mm]=m.month.split('-').map(Number);const p=m.budget?Math.min(100,m.spent/m.budget*100):0;
     return `<div class="muted" style="margin-top:6px">${MONTHS[mm-1]}</div><div class="grid2"><div class="stat"><span class="muted">وصل</span><b style="color:var(--acc)">${fmt(m.income)} ج</b></div><div class="stat"><span class="muted">اتصرف</span><b style="color:var(--pri)">${fmt(m.spent)} ج</b></div></div>${m.budget?`<div class="muted small" style="margin-top:6px">من ميزانية ${fmt(m.budget)} ج</div><div class="bar"><i class="${p>95?'bad':p>80?'warn':''}" style="width:${p}%"></i></div>`:''}
     ${m.byCat?m.byCat.map(c=>`<div class="row between" style="margin-top:6px"><span>${c.icon} ${esc(c.name)}</span><span>${fmt(c.spent)}${c.budget?' / '+fmt(c.budget):''} ج</span></div>`).join(''):''}`};
   const dow=new Date().getDay();
   return `
+  <div style="margin:12px 14px"><button class="btn full" style="font-size:19px;padding:14px" data-act="callHome">📞 كلّم البيت على واتساب</button></div>
   ${!D.at?'<div class="card tip"><p>لسه مفيش بيانات من البيت. أول ما المدام تستخدم التطبيق، هتظهر هنا.</p></div>':''}
   <div class="card"><h2>طلبات من البيت <small>${D.requests&&D.requests.length?fmt(D.requests.length):''}</small></h2>
    ${D.requests&&D.requests.length?D.requests.map(r=>`<div class="item"><div class="ic">🙏</div><div class="grow"><div class="t">${fmt(r.amount)} ج — ${esc(r.reason)}</div><div class="s">${dateLabel(r.date)}</div></div><button class="btn sm" data-act="dadTransfer" data-req="${esc(r.id)}" data-amt="${+r.amount}" data-why="${esc(r.reason)}">حولت ✓</button></div>`).join(''):'<div class="empty">مفيش طلبات مستنية.</div>'}
@@ -325,8 +326,10 @@ function viewDadSettings(){
   head('الإعدادات','','backFromSettings');
   return `<div class="card"><h2>الحساب</h2><div class="muted">${esc(C.email||'')}</div><div class="muted">الدور: الأب</div>
    ${C.members?`<div class="muted">في الأسرة: ${C.members.map(m=>esc(m.name||'')+(m.role==='mom'?' (الأم)':' (الأب)')).join('، ')}</div>`:''}
+   <label class="f">رقم واتساب المدام (بكود الدولة)</label><input type="tel" id="momPhone" dir="ltr" placeholder="2010xxxxxxxx" value="${esc(getMomPhone())}">
+   <button class="btn sec full" style="margin-top:8px" data-act="saveMomPhone">حفظ الرقم</button>
    <button class="btn ghost full" style="color:var(--bad);margin-top:10px" data-act="logout">خروج من الحساب</button></div>
-   <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫١</p>`;
+   <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٣</p>`;
 }
 
 
@@ -388,7 +391,8 @@ function viewToday(){
    <div style="text-align:left"><div class="muted">${st.budget?'من ميزانية':'وصل الشهر ده'}</div><b>${fmt(st.budget||st.income)} ج</b></div></div>
    ${st.budget?`<div class="bar"><i class="${pct>95?'bad':pct>80?'warn':''}" style="width:${pct}%"></i></div>`:''}
   </div>
-  <div class="card tip"><p>💡 ${tip}</p></div>`;
+  <div class="card tip"><p>💡 ${tip}</p></div>
+  <div style="margin:12px 14px"><button class="btn sec full" data-act="callDad">📞 كلّمي بابا على واتساب</button></div>`;
 }
 
 function viewMoney(){
@@ -412,8 +416,8 @@ function viewMoney(){
   <div class="card"><h2>البنود</h2>
    ${byCat.length?byCat.map(({c,spent})=>{const p=c.budget?Math.min(100,spent/c.budget*100):0;return `<div style="margin:10px 0"><div class="row between"><span>${c.icon} ${esc(c.name)}</span><span>${fmt(spent)}${c.budget?' / '+fmt(c.budget):''} ج</span></div>${c.budget?`<div class="bar"><i class="${p>95?'bad':p>80?'warn':''}" style="width:${p}%"></i></div>`:''}</div>`}).join(''):'<div class="empty">لسه مفيش مصروفات الشهر ده.</div>'}
   </div>
-  <div class="card"><h2>كل العمليات <small>${fmt(tx.length)}</small></h2>
-   ${tx.length?tx.map(t=>t.kind==='ex'?`<div class="item"><div class="ic">${cat(t.cat).icon}</div><div class="grow"><div class="t">${esc(t.note||cat(t.cat).name)}</div><div class="s">${esc(cat(t.cat).name)} · ${dateLabel(t.date)}</div></div><b>${fmt(t.amount)}</b><button class="x" data-act="delTx" data-kind="ex" data-id="${t.id}">✕</button></div>`:`<div class="item"><div class="ic" style="background:var(--acc2)">🏦</div><div class="grow"><div class="t">${esc(t.note||'حوالة')}</div><div class="s">وصلت · ${dateLabel(t.date)}</div></div><b style="color:var(--acc)">+${fmt(t.amount)}</b><button class="x" data-act="delTx" data-kind="inc" data-id="${t.id}">✕</button></div>`).join(''):'<div class="empty">اضغطي على المايك وقولي مثلًا: «صرفت ٢٥٠ خضار و١٥٠ لحمة»</div>'}
+  <div class="card"><h2>كل العمليات <small>${fmt(tx.length)}</small></h2>${tx.length?'<p class="muted small" style="margin:-4px 0 4px">دوسي على أي عملية عشان تعدليها أو تمسحيها</p>':''}
+   ${tx.length?tx.map(t=>t.kind==='ex'?`<div class="item"><div class="ic">${cat(t.cat).icon}</div><div class="grow" data-act="editTx" data-kind="ex" data-id="${t.id}" style="cursor:pointer"><div class="t">${esc(t.note||cat(t.cat).name)} <span class="muted small">✎</span></div><div class="s">${esc(cat(t.cat).name)} · ${dateLabel(t.date)}</div></div><b>${fmt(t.amount)}</b><button class="x" data-act="delTx" data-kind="ex" data-id="${t.id}">✕</button></div>`:`<div class="item"><div class="ic" style="background:var(--acc2)">🏦</div><div class="grow" data-act="editTx" data-kind="inc" data-id="${t.id}" style="cursor:pointer"><div class="t">${esc(t.note||'حوالة')} <span class="muted small">✎</span></div><div class="s">وصلت · ${dateLabel(t.date)}</div></div><b style="color:var(--acc)">+${fmt(t.amount)}</b><button class="x" data-act="delTx" data-kind="inc" data-id="${t.id}">✕</button></div>`).join(''):'<div class="empty">اضغطي على المايك وقولي مثلًا: «صرفت ٢٥٠ خضار و١٥٠ لحمة»</div>'}
   </div>`;
 }
 
@@ -519,7 +523,7 @@ function viewSettings(){
    <p class="muted" style="margin-top:0">البيانات محفوظة على الموبايل ده. خدي نسخة كل أسبوع وابعتيها لنفسك على واتساب أو درايف.</p>
    <div class="grid2"><button class="btn sec" data-act="exportData">⬇️ نزّلي نسخة</button><button class="btn sec" data-act="importData">⬆️ رجّعي نسخة</button></div>
   </div>
-  <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫١</p>`;
+  <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٣</p>`;
 }
 
 /* ========= الشيت ========= */
@@ -689,7 +693,13 @@ const A={
   reqDel(d){if(!confirm('أمسح الطلب؟'))return;S.requests=S.requests.filter(x=>x.id!==d.id);save();render()},
   delTx(d){if(!confirm('أمسح العملية دي؟'))return;const k=d.kind==='ex'?'expenses':'incomes';const t=S[k].find(x=>x.id===d.id);
     if(t&&t.lesson){const[kid,lid,mk]=t.lesson.split('|');const l=(kidById(kid)||{lessons:[]}).lessons.find(x=>x.id===lid);if(l&&l.paid)delete l.paid[mk]}
-    S[k]=S[k].filter(x=>x.id!==d.id);save();render()},
+    S[k]=S[k].filter(x=>x.id!==d.id);closeSheet();save();render();toast('اتمسح ✓')},
+  editTx(d){const isEx=d.kind==='ex',k=isEx?'expenses':'incomes',t=S[k].find(x=>x.id===d.id);if(!t)return;
+    openSheet(isEx?'تعديل المصروف':'تعديل الحوالة',`<label class="f">المبلغ (ج)</label><input type="number" inputmode="decimal" name="amount" required min="1" value="${t.amount}">
+    ${isEx?`<label class="f">البند</label>${catChips(t.cat)}`:''}<label class="f">البيان</label><input type="text" name="note" value="${esc(t.note)}">
+    <label class="f">التاريخ</label><input type="date" name="date" value="${t.date}">
+    <button type="button" class="btn ghost full" style="color:var(--bad);margin-top:12px" data-act="delTx" data-kind="${d.kind}" data-id="${t.id}">🗑️ حذف ${isEx?'المصروف':'الحوالة'}</button>`,
+    f=>{t.amount=+f.amount;t.note=f.note;t.date=f.date||t.date;if(isEx&&f.cat)t.cat=f.cat;toast('اتعدل ✓')},'حفظ التعديل')},
   shareReport(){const t=buildReport(moneyMonth);openSheet('التقرير اللي هيتبعت',`<textarea name="t" style="min-height:240px">${esc(t)}</textarea><p class="muted small">تقدري تعدلي فيه قبل ما تبعتيه. اللي بيظهر بيتحدد من الإعدادات.</p>`,f=>{sendText(f.t)},'ابعتي على واتساب')},
   openKid(d){kidView=d.id;render()},
   backKids(){kidView=null;render()},
@@ -728,7 +738,7 @@ const A={
   addVisit(){openSheet('زيارة دكتور',`<label class="f">الدكتور</label><input type="text" name="doctor"><label class="f">التاريخ</label><input type="date" name="date" value="${today()}">
     <label class="f">ملاحظات / الروشتة</label><textarea name="note"></textarea>`,f=>{S.baby.visits.push({id:uid(),date:f.date||today(),doctor:f.doctor,note:f.note})})},
   delBaby(d){if(!confirm('أمسح ده؟'))return;S.baby[d.list]=S.baby[d.list].filter(x=>x.id!==d.id);save();render()},
-  saveSettings(){S.settings.momName=$('#setName').value.trim();S.settings.dadPhone=$('#setPhone').value.trim();
+  saveSettings(){S.settings.momName=$('#setName').value.trim();S.settings.dadPhone=cleanPhone($('#setPhone').value);
     S.settings.share={money:$('#shMoney').value,kids:$('#shKids').checked,baby:$('#shBaby').checked};
     document.querySelectorAll('[data-budget]').forEach(i=>cat(i.dataset.budget).budget=+i.value||0);save();toast('اتحفظ ✓')},
   async enableNotif(){try{const p=await Notification.requestPermission();if(p==='granted'){toast('اتفعلت ✓');S.settings.notifDay='';dailyNotify()}else toast('محتاجين الإذن عشان التنبيهات')}catch(e){toast('مش متاح هنا')}render()},
@@ -743,8 +753,17 @@ const A={
   dadTransfer(d){openSheet(d.req?'حولت للطلب ده':'سجل حوالة بعتها',`<label class="f">المبلغ (ج مصري)</label><input type="number" inputmode="decimal" name="amount" required min="1" value="${esc(d.amt||'')}">
     <label class="f">ملاحظة</label><input type="text" name="note" value="${esc(d.why?'حوالة: '+d.why:'حوالة من بابا')}">`,
     f=>{dadSend({kind:'transfer',amount:+f.amount,note:f.note,request_id:d.req||null});return false},'سجّل')},
+  callHome(){const p=getMomPhone();if(p)openWa(p);else phoneSheet('رقم واتساب المدام','',ph=>{try{localStorage.setItem(PK,ph)}catch(e){}openWa(ph)})},
+  saveMomPhone(){const p=cleanPhone($('#momPhone').value);if(p&&p.length<10){toast('الرقم مش مظبوط');return}try{localStorage.setItem(PK,p)}catch(e){}toast('اتحفظ ✓');render()},
+  callDad(){const p=cleanPhone(S.settings.dadPhone);if(p.length>=10)openWa(p);else phoneSheet('رقم واتساب بابا',S.settings.dadPhone,ph=>{S.settings.dadPhone=ph;save();openWa(ph)})},
   dadNote(){openSheet('رسالة للبيت',`<textarea name="note" required placeholder="كلمة حلوة أو ملاحظة…"></textarea>`,f=>{dadSend({kind:'note',note:f.note});return false},'ابعت')}
 };
+const PK='wanas_mom_phone';
+function getMomPhone(){try{return localStorage.getItem(PK)||''}catch(e){return''}}
+function cleanPhone(v){let p=toLatin(String(v||'')).replace(/[^\d]/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('01')&&p.length===11)p='2'+p;if(p.startsWith('05')&&p.length===10)p='966'+p.slice(1);return p}
+function openWa(ph){window.open(`https://wa.me/${ph}`,'_blank')}
+function phoneSheet(title,cur,fn){openSheet(title,`<label class="f">رقم الواتساب</label><input type="tel" name="ph" dir="ltr" required value="${esc(cur)}" placeholder="مثلًا 01012345678">
+  <p class="muted small">ممكن تكتبه بالشكل العادي، وأنا أضيف كود الدولة لوحدي.</p>`,f=>{const p=cleanPhone(f.ph);if(p.length<10){toast('الرقم مش مظبوط');return false}fn(p)},'حفظ واتصل')}
 async function dadSend(row){
   try{const r=await sb.from('dad_actions').insert({family_id:C.familyId,...row});if(r.error)throw r.error;closeSheet();toast(row.kind==='transfer'?'اتسجلت، وهتظهر عندها ✓':'اتبعتت 💌');await sync()}
   catch(e){toast(navigator.onLine?'ما اتبعتتش: '+(e.message||e):'مفيش نت دلوقتي')}
