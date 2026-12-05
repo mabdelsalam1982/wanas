@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF6F1;--ink:#2B2420;--muted:#8A7D74;--line:#EADFD5;--card:#fff;--pri:#B5523B;--pri2:#F6E3DC;--acc:#2F7D6D;--acc2:#DFF0EB;--warn:#C9822B;--warn2:#FBEEDB;--bad:#B83A2E}
+:root{--field:#fff;--bg:#FBF6F1;--ink:#2B2420;--muted:#8A7D74;--line:#EADFD5;--card:#fff;--pri:#B5523B;--pri2:#F6E3DC;--acc:#2F7D6D;--acc2:#DFF0EB;--warn:#C9822B;--warn2:#FBEEDB;--bad:#B83A2E}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{font-family:Cairo,Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.55;padding-bottom:110px}
@@ -61,11 +61,11 @@ nav .micwrap{position:relative}
 .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .sheetHead b{font-size:19px}
 label.f{display:block;margin:10px 0 4px;font-weight:600;font-size:15px}
-input[type=text],input[type=number],input[type=date],input[type=time],input[type=tel],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:17px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=tel],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field);font-size:17px}
 textarea{min-height:80px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip input{display:none}
-.chip span{display:inline-block;padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer}
+.chip span{display:inline-block;padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:var(--field);font-size:15px;cursor:pointer}
 .chip input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
 .sheet .save{margin-top:16px}
 .listen{width:96px;height:96px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:38px;display:block;margin:6px auto 4px;cursor:pointer}
@@ -87,6 +87,36 @@ textarea{min-height:80px;resize:vertical}
 .check input{width:22px;height:22px;accent-color:var(--pri)}
 .small{font-size:13px}
 svg.spark{width:100%;height:70px}
+html[data-theme=mint]{--bg:#F3F8F6;--pri:#2F7D6D;--pri2:#DCEFEA;--acc:#B5523B;--acc2:#F6E3DC;--line:#D9E8E2}
+html[data-theme=lavender]{--bg:#F7F4FB;--pri:#7A5BA6;--pri2:#ECE5F5;--acc:#2F7D6D;--acc2:#DFF0EB;--line:#E4DCEF}
+html[data-theme=sky]{--bg:#F3F7FB;--pri:#2F6FA8;--pri2:#E1ECF7;--acc:#2F7D6D;--acc2:#DFF0EB;--line:#DCE6F0}
+html[data-theme=sun]{--bg:#FFF9EE;--pri:#C27A12;--pri2:#FBEBCF;--acc:#2F7D6D;--acc2:#DFF0EB;--line:#F0E2C8}
+html[data-theme=night]{--bg:#1C1917;--card:#28231F;--field:#322C27;--ink:#F3ECE6;--muted:#A99C92;--line:#3B342F;--pri:#E58A6C;--pri2:#43302A;--acc:#6CC4AE;--acc2:#213A33;--warn2:#3D311F;color-scheme:dark}
+html[data-theme=night] .tag.bad{background:#4A2522}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;cursor:pointer}
+.sw input{display:none}
+.sw i{width:46px;height:46px;border-radius:14px;display:block;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sw input:checked+i{border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:right;cursor:pointer;font-weight:700;font-size:16px}
+.tile span{display:block;font-size:26px;margin-bottom:2px}
+.tile small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.dhikr{text-align:center;color:var(--muted);font-size:14px;margin:4px 18px 0}
+.chat{display:flex;flex-direction:column;gap:10px;margin:10px 14px 150px}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;line-height:1.7;font-size:16px;white-space:normal}
+.msg.me{align-self:flex-start;background:var(--pri);color:#fff;border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-end;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg ul{margin:4px 0;padding-right:18px}
+.composer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 12px;display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);z-index:4}
+.composer textarea{min-height:46px;max-height:120px;flex:1}
+.composer .iconbtn{width:46px;height:46px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin:0 14px}
+.sugg button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 12px;font-size:14px;cursor:pointer}
+.place .meta{font-size:13px;color:var(--muted)}
+.place a{color:var(--pri);font-size:13px}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bl 1s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -292,6 +322,116 @@ async function doRole(f){
 }
 async function logout(){if(!confirm('تخرج من الحساب؟ البيانات اللي على الموبايل هتفضل زي ما هي.'))return;try{await sb.auth.signOut()}catch(e){}C={};saveC();tab='today';render();toast('خرجت من الحساب')}
 
+
+/* ========= المظاهر ========= */
+const THEMES=[{id:'rose',name:'ورد',c:'#B5523B',bg:'#FBF6F1'},{id:'mint',name:'نعناع',c:'#2F7D6D',bg:'#F3F8F6'},{id:'lavender',name:'لافندر',c:'#7A5BA6',bg:'#F7F4FB'},{id:'sky',name:'سما',c:'#2F6FA8',bg:'#F3F7FB'},{id:'sun',name:'شمس',c:'#C27A12',bg:'#FFF9EE'},{id:'night',name:'ليلي',c:'#E58A6C',bg:'#1C1917'}];
+const TK='wanas_theme';
+function getTheme(){try{return localStorage.getItem(TK)||'rose'}catch(e){return'rose'}}
+function applyTheme(id){const t=THEMES.find(x=>x.id===id)||THEMES[0];document.documentElement.dataset.theme=t.id;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.id==='night'?t.bg:t.c}
+applyTheme(getTheme());
+const themePicker=()=>`<div class="swatches">${THEMES.map(t=>`<label class="sw"><input type="radio" name="theme" value="${t.id}" ${getTheme()===t.id?'checked':''} data-act="setTheme" data-id="${t.id}"><i style="background:linear-gradient(135deg,${t.c} 50%,${t.bg} 50%)"></i>${t.name}</label>`).join('')}</div>`;
+
+/* ========= التاريخ الهجري والأذكار ========= */
+function hijri(d){try{return new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{day:'numeric',month:'long'}).format(d)}catch(e){return''}}
+const ADHKAR=['سبحان الله وبحمده، سبحان الله العظيم','اللهم احفظ أولادي واجعلهم قرة عين','الحمد لله على كل حال','لا حول ولا قوة إلا بالله','اللهم بارك لنا في رزقنا وبيتنا','أستغفر الله العظيم وأتوب إليه','حسبي الله لا إله إلا هو عليه توكلت'];
+
+/* ========= نخرج فين ========= */
+const PLACES=[
+ {id:'p1',area:'faqous',name:'نادي فاقوس الرياضي',who:'العيال الكبار',note:'نادي المدينة. اسألي عن النشاط الرياضي للعيال ومواعيد التمارين والاشتراك.',url:'https://en.wikipedia.org/wiki/Faqous_SC'},
+ {id:'p2',area:'faqous',name:'تل الضبعة (أواريس القديمة)',who:'من ٨ سنين وفوق',note:'منطقة آثار على بعد حوالي ٧ كم شمال فاقوس، كانت عاصمة الهكسوس زمان. منطقة حفائر، فاتأكدي إن الزيارة متاحة قبل ما تروحي.',url:'https://marefa.org/%D8%AA%D9%84_%D8%A7%D9%84%D8%B6%D8%A8%D8%B9%D8%A9'},
+ {id:'p3',area:'faqous',name:'قنتير (بر رعمسيس)',who:'من ٨ سنين وفوق',note:'قرية حوالي ١٢ كم شمال فاقوس، فيها بقايا مدينة رمسيس التاني. حكاية حلوة عن تاريخ بلدنا؛ اسألي قبل الزيارة.',url:'https://www.marefa.org/%D9%82%D9%86%D8%AA%D9%8A%D8%B1'},
+ {id:'p4',area:'sharqia',name:'صان الحجر (تانيس)',who:'العيلة كلها',note:'«طيبة الشمال»، حوالي ٣٢ كم شمال شرق فاقوس. فيها مركز زوار ومسلات وتماثيل. محتاجة يوم كامل.',url:'https://gate.ahram.org.eg/News/3876050.aspx'},
+ {id:'p5',area:'sharqia',name:'حديقة الحيوان بالزقازيق',who:'العيلة كلها',note:'قريبة من مبنى المحافظة، فيها حيوانات وطيور. بتزحم جدًا في الأعياد.',url:'https://akhbarelyom.com/news/newdetails/3540184/1/'},
+ {id:'p6',area:'sharqia',name:'حديقة الطفل بالزقازيق',who:'الصغيرين',note:'ملاهي وعربيات كهربا ومراجيح للأطفال.',url:'https://m.akhbarelyom.com/news/newdetails/4386160/1/'},
+ {id:'p7',area:'sharqia',name:'الممشى السياحي على بحر مويس',who:'العيلة كلها',note:'ممشى من عند مبنى المحافظة لحد جامعة الزقازيق جنب الميه. خروجة خفيفة وقليلة التكلفة.',url:'https://m.akhbarelyom.com/news/newdetails/4386160/1/'},
+ {id:'p8',area:'sharqia',name:'متحف ومنطقة آثار تل بسطة',who:'من ٨ سنين وفوق',note:'متحف في المنطقة الأثرية بالزقازيق، وبيعمل فعاليات وورش للأطفال في مناسبات.',url:'https://www.dostor.org/5439292'}];
+const HOME_IDEAS=[
+ {t:'مسابقة رسم: كل واحد يرسم «بيت أحلامه» وبابا يختار الفايز في المكالمة',who:'الكل'},
+ {t:'نطبخ سوا: بيتزا أو كيكة، وكل طفل له مهمة على قد سنه',who:'الكل'},
+ {t:'«مين يلاقي؟»: خبّي لعبة في البيت والعيال يدوروا عليها',who:'٤–٨ سنين'},
+ {t:'قصة قبل النوم، ولين تقرا لعمر',who:'الكل'},
+ {t:'مسابقة حفظ سورة قصيرة بالنجوم وجايزة صغيرة',who:'الكل'},
+ {t:'سهرة فوازير وألغاز',who:'١٠ سنين وفوق'},
+ {t:'نزرع حبة فول أو عدس في قطنة ونتابعها كل يوم',who:'الكل'},
+ {t:'يوم من غير موبايلات: كوتشينة وسلم وتعبان وأونو',who:'الكل'},
+ {t:'مكعبات كبيرة وألوان، وأغاني أطفال',who:'أنس وعمر'},
+ {t:'ترتيب الدولاب كلعبة بالساعة: مين يخلص الأول',who:'الكل'},
+ {t:'مكالمة فيديو مع بابا: كل واحد يحكي أحلى حاجة حصلت الأسبوع ده',who:'الكل'},
+ {t:'بازل أو ليجو على الأرض',who:'٤–١٠ سنين'}];
+let outFilter='all';
+function allPlaces(){return [...PLACES,...(S.myPlaces||[])]}
+function viewOutings(){
+  head('نخرج فين؟ 🎈','فاقوس والشرقية','backToday');
+  const visits=S.visits||{};
+  const F=[['all','الكل'],['faqous','في فاقوس'],['sharqia','رحلة في الشرقية'],['home','في البيت'],['mine','أماكني']];
+  const list=outFilter==='home'?null:allPlaces().filter(p=>outFilter==='all'||(outFilter==='mine'?p.mine:p.area===outFilter));
+  return `<div class="sugg" style="margin-top:6px">${F.map(([id,n])=>`<button data-act="outFilter" data-id="${id}" style="${outFilter===id?'background:var(--pri);color:#fff;border-color:var(--pri)':''}">${n}</button>`).join('')}</div>
+  <div class="tiles" style="grid-template-columns:1fr"><button class="tile" data-act="askAi" data-q="عايزة أخرّج العيال الجمعة الجاية ومش عايزة أصرف كتير، تقترحي إيه من الأماكن اللي عندي؟"><span>✨</span>اسألي وَنَس يختارلك خروجة<small>على حسب أعمار العيال وفلوس الشهر</small></button></div>
+  ${list?`<div class="card">${list.length?list.map(p=>{const v=visits[p.id];return `<div class="item place"><div class="ic">${p.mine?'📍':p.area==='faqous'?'🏡':'🚗'}</div><div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.note||'')}</div><div class="meta">👨‍👩‍👧 ${esc(p.who||'الكل')}${v?` · روحنا ${dateLabel(v.date)}${v.rate?' '+'❤️'.repeat(v.rate):''}`:''}</div>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">اعرفي أكتر ↗</a>`:''}</div>
+     <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm ${v?'':'sec'}" data-act="visited" data-id="${p.id}">${v?'روحنا ✓':'روحنا؟'}</button>${p.mine?`<button class="x" data-act="delPlace" data-id="${p.id}">✕</button>`:''}</div></div>`}).join(''):'<div class="empty">مفيش أماكن هنا لسه.</div>'}
+     <button class="btn sec full" style="margin-top:8px" data-act="addPlace">+ مكان تعرفيه</button></div>
+     <p class="muted small" style="margin:0 18px">الأماكن دي من مصادر منشورة. المواعيد والأسعار بتتغير، فاسألي قبل ما تروحي.</p>`
+  :`<div class="card"><h2>أفكار في البيت ببلاش</h2>${HOME_IDEAS.map(h=>`<div class="item"><div class="ic">🏠</div><div class="grow"><div class="t" style="font-weight:400">${esc(h.t)}</div><div class="s">${esc(h.who)}</div></div></div>`).join('')}</div>`}`;
+}
+
+/* ========= وَنَس AI ========= */
+const AK='wanas_ai_chat';
+let aiChat=[];try{aiChat=JSON.parse(localStorage.getItem(AK))||[]}catch(e){}
+let aiBusy=false;
+function saveChat(){aiChat=aiChat.slice(-30);try{localStorage.setItem(AK,JSON.stringify(aiChat))}catch(e){}}
+function mdLite(t){const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n');let out='',inL=false;
+  for(const l of lines){const m=l.match(/^\s*[-•*]\s+(.*)/);if(m){if(!inL){out+='<ul>';inL=true}out+=`<li>${m[1]}</li>`}else{if(inL){out+='</ul>';inL=false}out+=l?l+'<br>':''}}
+  if(inL)out+='</ul>';return out}
+function aiContext(){
+  const d=new Date(),mk=mKey(),st=monthStats(mk),tom=(d.getDay()+1)%7;
+  const kidLine=S.kids.map(k=>k.isBaby?`بيبي ${k.age}`:`طفل ${k.age}${k.grade?' ('+k.grade+')':''}`).join('، ');
+  const les=dow=>lessonsOn(dow).map(({k,l})=>`${l.subject} ${timeLabel(l.time)}`).join('، ')||'مفيش';
+  return [`النهارده ${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}، والساعة ${d.getHours()}:${pad(d.getMinutes())}.`,
+    `الأسرة: أم في فاقوس بالشرقية، والأب شغال في السعودية. العيال: ${kidLine}.`,
+    `دروس النهارده: ${les(d.getDay())}. دروس بكرة: ${les(tom)}.`,
+    `مواعيد الأسبوع: ${upcoming(7).map(u=>u.t+' '+dateLabel(u.date)).join('، ')||'مفيش'}.`,
+    `فلوس الشهر: وصل ${Math.round(st.income)} ج، اتصرف ${Math.round(st.spent)} ج${st.budget?`، الميزانية ${st.budget} ج والباقي منها ${Math.round(st.budget-st.spent)} ج`:''}.`,
+    `أماكن الخروج المعروفة: ${allPlaces().map(p=>`${p.name} (${p.area==='faqous'?'في فاقوس':p.mine?'مكان ضافته الأم':'في الشرقية'}): ${p.note||''}`).join(' | ')}.`,
+    `أماكن روحوها قبل كده: ${Object.keys(S.visits||{}).map(id=>(allPlaces().find(p=>p.id===id)||{}).name).filter(Boolean).join('، ')||'لسه'}.`].join('\n');
+}
+function viewAi(){
+  head('وَنَس AI ✨','مساعدك في تنظيم اليوم والخروجات والأكل','backToday');
+  const SUG=['عايزة أخرّج العيال الجمعة بـ٣٠٠ جنيه','نطبخ إيه النهارده بحاجة رخيصة وسهلة؟','رتّبيلي يوم بكرة','نشاط للعيال في البيت من غير موبايلات','إزاي أوفر في مصروف الشهر ده؟'];
+  const welcome=`أهلًا${S.settings.momName?' يا '+esc(S.settings.momName):''} 🌷 أنا وَنَس. اسأليني عن خروجة للعيال، أكلة سهلة، ترتيب يومك، أو إزاي نوفر. ولو عايزة تسجلي مصروف، استخدمي المايك الكبير.`;
+  return `<div class="chat" id="chat"><div class="msg ai">${welcome}</div>
+   ${aiChat.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}">${m.role==='user'?esc(m.text).replace(/\n/g,'<br>'):mdLite(m.text)}</div>`).join('')}
+   ${aiBusy?'<div class="msg ai"><span class="dots"><i></i><i></i><i></i></span></div>':''}
+   ${!aiChat.length?`<div class="sugg" style="margin:4px 0">${SUG.map(q=>`<button data-act="askAi" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}
+   ${aiChat.length?'<button class="btn ghost" style="align-self:center" data-act="clearChat">🗑️ مسح المحادثة</button>':''}
+  </div>
+  <form class="composer" id="aiForm"><button type="button" class="iconbtn" data-act="aiMic" id="aiMicBtn">🎙️</button><textarea id="aiInput" placeholder="اكتبي سؤالك…" rows="1"></textarea><button class="iconbtn" type="submit" style="background:var(--pri);color:#fff;border-color:var(--pri)">↑</button></form>`;
+}
+async function askAi(q){
+  q=(q||'').trim();if(!q||aiBusy)return;
+  if(tab!=='ai'){tab='ai';}
+  if(!isMom()){aiChat.push({role:'user',text:q},{role:'model',text:'عشان أقدر أساعدك، لازم تكوني داخلة بحساب الأم. ادخلي من ⚙️ الإعدادات ← «اعملي حساب / ادخلي».'});saveChat();render();scrollChat();return}
+  if(!navigator.onLine){toast('مفيش نت دلوقتي');return}
+  aiChat.push({role:'user',text:q});saveChat();aiBusy=true;render();scrollChat();
+  try{
+    const history=aiChat.slice(-9,-1).map(m=>({role:m.role==='user'?'user':'model',text:m.text}));
+    const {data,error}=await sb.functions.invoke('wanas-ai',{body:{message:q,context:aiContext(),history}});
+    if(error)throw error;
+    aiChat.push({role:'model',text:(data&&data.text)||'معلش، مقدرتش أرد دلوقتي. جربي تاني.'});
+  }catch(e){const t=String(e.message||e);
+    aiChat.push({role:'model',text:/404|not found|Failed to send/i.test(t)?'المساعد لسه مش متفعّل على السيرفر. محمد هيفعّله من Supabase.':'معلش، حصلت مشكلة في الاتصال. جربي تاني بعد شوية.'})}
+  aiBusy=false;saveChat();render();scrollChat();
+}
+function scrollChat(){setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),50)}
+function aiMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const inp=$('#aiInput');
+  if(!SR){toast('استخدمي مايك الكيبورد 🎙️');inp.focus();return}
+  const r=new SR();r.lang='ar-EG';r.interimResults=true;const b=$('#aiMicBtn');b.style.background='var(--pri)';
+  r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;inp.value=t};
+  r.onend=()=>{b.style.background='';if(inp.value.trim())askAi(inp.value)};
+  r.onerror=()=>toast('مسمعتش كويس، جربي تاني');try{r.start()}catch(e){}
+}
+document.addEventListener('submit',e=>{if(e.target.id==='aiForm'){e.preventDefault();const v=$('#aiInput').value;askAi(v)}});
+
 /* ========= ركن الأب ========= */
 function viewDad(){
   const D=C.shared||{},me=C.name||'';
@@ -324,12 +464,12 @@ function viewDad(){
 }
 function viewDadSettings(){
   head('الإعدادات','','backFromSettings');
-  return `<div class="card"><h2>الحساب</h2><div class="muted">${esc(C.email||'')}</div><div class="muted">الدور: الأب</div>
+  return `<div class="card"><h2>شكل التطبيق 🎨</h2>${themePicker()}</div><div class="card"><h2>الحساب</h2><div class="muted">${esc(C.email||'')}</div><div class="muted">الدور: الأب</div>
    ${C.members?`<div class="muted">في الأسرة: ${C.members.map(m=>esc(m.name||'')+(m.role==='mom'?' (الأم)':' (الأب)')).join('، ')}</div>`:''}
    <label class="f">رقم واتساب المدام (بكود الدولة)</label><input type="tel" id="momPhone" dir="ltr" placeholder="2010xxxxxxxx" value="${esc(getMomPhone())}">
    <button class="btn sec full" style="margin-top:8px" data-act="saveMomPhone">حفظ الرقم</button>
    <button class="btn ghost full" style="color:var(--bad);margin-top:10px" data-act="logout">خروج من الحساب</button></div>
-   <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٤</p>`;
+   <p class="muted small" style="text-align:center">وَنَس — النسخة ٢٫٠</p>`;
 }
 
 
@@ -339,7 +479,8 @@ function render(){
   if(isDad()){$('#nav').style.display='none';$('#app').innerHTML=tab==='dadset'?viewDadSettings():viewDad();window.scrollTo(0,0);return}
   if(!S.settings.setupDone&&!isMom()){$('#nav').style.display='none';$('#top').innerHTML='';$('#app').innerHTML=viewWelcome();return}
   $('#nav').style.display='';
-  const V={today:viewToday,money:viewMoney,kids:viewKids,baby:viewBaby,settings:viewSettings}[tab];
+  $('#mic').style.visibility=tab==='ai'?'hidden':'';
+  const V={today:viewToday,money:viewMoney,kids:viewKids,baby:viewBaby,settings:viewSettings,outings:viewOutings,ai:viewAi}[tab]||viewToday;
   $('#app').innerHTML=V();
   window.scrollTo(0,0);
 }
@@ -372,12 +513,15 @@ function monthStats(mk){const ex=S.expenses.filter(e=>e.date.startsWith(mk)),inc
 
 function viewToday(){
   const d=new Date(),name=S.settings.momName;
-  head(`${d.getHours()<12?'صباح الخير':'مساء الخير'}${name?' يا '+esc(name):''} 🌷`,`${DAYS[d.getDay()]} ${fmt(d.getDate())} ${MONTHS[d.getMonth()]}`);
+  const hj=hijri(d);
+  head(`${d.getHours()<12?'صباح الخير':'مساء الخير'}${name?' يا '+esc(name):''} 🌷`,`${DAYS[d.getDay()]} ${fmt(d.getDate())} ${MONTHS[d.getMonth()]}${hj?' · '+hj:''}`);
   const ls=lessonsOn(d.getDay()),up=upcoming(7),fees=dueFees(),st=monthStats(mKey());
   const tip=TIPS[(d.getDate()+d.getMonth())%TIPS.length];
   const pct=st.budget?Math.min(100,st.spent/st.budget*100):0;
   const notes=(S.dadNotes||[]).filter(n=>!n.seen);
-  return `${notes.length?`<div class="card tip"><h2>💌 من بابا</h2>${notes.map(n=>`<div class="item"><div class="grow"><div class="t">${esc(n.text)}</div><div class="s">${dateLabel(n.date)}</div></div><button class="btn sm sec" data-act="noteSeen" data-id="${n.id}">❤️ شفتها</button></div>`).join('')}</div>`:''}
+  return `<p class="dhikr">🤍 ${ADHKAR[(d.getDate()+d.getMonth()*3)%ADHKAR.length]}</p>
+  <div class="tiles"><button class="tile" data-act="nav" data-tab="ai"><span>✨</span>اسألي وَنَس<small>خروجات، أكل، ترتيب اليوم</small></button><button class="tile" data-act="nav" data-tab="outings"><span>🎈</span>نخرج فين؟<small>فاقوس والشرقية والبيت</small></button></div>
+  ${notes.length?`<div class="card tip"><h2>💌 من بابا</h2>${notes.map(n=>`<div class="item"><div class="grow"><div class="t">${esc(n.text)}</div><div class="s">${dateLabel(n.date)}</div></div><button class="btn sm sec" data-act="noteSeen" data-id="${n.id}">❤️ شفتها</button></div>`).join('')}</div>`:''}
   <div class="card"><h2>دروس النهارده <small>${ls.length?fmt(ls.length)+' درس':''}</small></h2>
    ${ls.length?ls.map(({k,l})=>`<div class="item"><div class="ic">📚</div><div class="grow"><div class="t">${esc(k.name)} — ${esc(l.subject)}</div><div class="s">${esc(l.teacher||'')}${l.place?' · '+esc(l.place):''}</div></div><span class="tag">${timeLabel(l.time)||'—'}</span></div>`).join(''):'<div class="empty">مفيش دروس النهارده. ضيفي الدروس من صفحة كل طفل.</div>'}
   </div>
@@ -499,7 +643,7 @@ function viewSettings(){
    <div class="muted small">آخر مزامنة: ${C.lastSync?dateLabel(localDate(C.lastSync))+' '+new Date(C.lastSync).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'لسه'}${C.syncErr?' · فيه مشكلة: '+esc(C.syncErr):''}</div>
    <div class="grid2" style="margin-top:8px"><button class="btn sec" data-act="syncNow">🔄 زامن دلوقتي</button><button class="btn ghost" style="color:var(--bad)" data-act="logout">خروج</button></div></div>`
    :`<div class="card"><h2>الحساب والمزامنة</h2><p class="muted" style="margin-top:0">البيانات دلوقتي على الموبايل ده بس. ادخلي بحساب عشان تتحفظ أونلاين، وبابا يتابع اللي تختاري تشاركيه.</p><button class="btn full" data-act="auth" data-m="signup">اعملي حساب / ادخلي</button></div>`;
-  return `${acct}
+  return `<div class="card"><h2>شكل التطبيق 🎨</h2>${themePicker()}</div>${acct}
   <div class="card"><h2>البيانات الأساسية</h2>
    <label class="f">اسمك</label><input type="text" id="setName" value="${esc(S.settings.momName)}">
    <label class="f">رقم واتساب الأب (بكود الدولة)</label><input type="tel" id="setPhone" value="${esc(S.settings.dadPhone)}" placeholder="9665xxxxxxxx" dir="ltr">
@@ -523,7 +667,7 @@ function viewSettings(){
    <p class="muted" style="margin-top:0">البيانات محفوظة على الموبايل ده. خدي نسخة كل أسبوع وابعتيها لنفسك على واتساب أو درايف.</p>
    <div class="grid2"><button class="btn sec" data-act="exportData">⬇️ نزّلي نسخة</button><button class="btn sec" data-act="importData">⬆️ رجّعي نسخة</button></div>
   </div>
-  <p class="muted small" style="text-align:center">وَنَس — النسخة ١٫٤</p>`;
+  <p class="muted small" style="text-align:center">وَنَس — النسخة ٢٫٠</p>`;
 }
 
 /* ========= الشيت ========= */
@@ -599,7 +743,7 @@ function voiceSheet(){
 }
 function renderDraft(){
   const el=$('#draft');if(!el)return;
-  if(!draft.length){el.innerHTML='<div class="empty">ملقيتش مبالغ في الكلام. جربي تقولي الرقم بوضوح.</div>';return}
+  if(!draft.length){el.innerHTML='<div class="empty">ملقيتش مبالغ في الكلام. لو ده سؤال مش مصروف، اسألي وَنَس:</div><button type="button" class="btn sec full" data-act="voiceToAi">✨ اسألي وَنَس بالكلام ده</button>';return}
   el.innerHTML=`<p class="muted" style="margin:12px 0 0">راجعي قبل التسجيل:</p>`+draft.map((d,i)=>`<div class="draftRow" data-i="${i}">
    <select data-f="cat"><option value="income" ${d.cat==='income'?'selected':''}>🏦 حوالة وصلت</option>${S.categories.map(c=>`<option value="${c.id}" ${c.id===d.cat?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}</select>
    <input type="number" inputmode="decimal" data-f="amount" value="${d.amount}">
@@ -763,6 +907,26 @@ const A={
   dadTransfer(d){openSheet(d.req?'حولت للطلب ده':'سجل حوالة بعتها',`<label class="f">المبلغ (ج مصري)</label><input type="number" inputmode="decimal" name="amount" required min="1" value="${esc(d.amt||'')}">
     <label class="f">ملاحظة</label><input type="text" name="note" value="${esc(d.why?'حوالة: '+d.why:'حوالة من بابا')}">`,
     f=>{dadSend({kind:'transfer',amount:+f.amount,note:f.note,request_id:d.req||null});return false},'سجّل')},
+  setTheme(d,el){try{localStorage.setItem(TK,d.id)}catch(e){}applyTheme(d.id);setTimeout(()=>{el.checked=true},0);toast('اتغير الشكل ✓')},
+  backToday(){tab='today';render()},
+  outFilter(d){outFilter=d.id;render()},
+  askAi(d){askAi(d.q)},
+  aiMic(){aiMic()},
+  clearChat(){if(!confirm('أمسح المحادثة؟'))return;aiChat=[];saveChat();render()},
+  voiceToAi(){const v=$('#vText').value;closeSheet();askAi(v)},
+  visited(d){S.visits=S.visits||{};const v=S.visits[d.id];const p=allPlaces().find(x=>x.id===d.id);
+    openSheet('روحنا '+(p?p.name:''),`<label class="f">إمتى؟</label><input type="date" name="date" value="${v?v.date:today()}">
+    <label class="f">عجبتكم؟</label><div class="chips">${[1,2,3].map(n=>`<label class="chip"><input type="radio" name="rate" value="${n}" ${(v?v.rate:3)==n?'checked':''}><span>${'❤️'.repeat(n)}</span></label>`).join('')}</div>
+    <label class="f">ملاحظة</label><input type="text" name="note" value="${esc(v?.note)}" placeholder="مثلًا: زحمة الجمعة، الأحسن الصبح">
+    ${v?`<button type="button" class="btn ghost full" style="color:var(--bad);margin-top:10px" data-act="unvisit" data-id="${d.id}">ماروحناش</button>`:''}`,
+    f=>{S.visits[d.id]={date:f.date||today(),rate:+f.rate||0,note:f.note}})},
+  unvisit(d){delete (S.visits||{})[d.id];closeSheet();save();render()},
+  addPlace(){openSheet('مكان تعرفيه',`<label class="f">اسم المكان</label><input type="text" name="name" required placeholder="مثلًا: كافيه، جنينة، نادي">
+    <label class="f">فين؟</label><div class="chips"><label class="chip"><input type="radio" name="area" value="faqous" checked><span>في فاقوس</span></label><label class="chip"><input type="radio" name="area" value="sharqia"><span>بره فاقوس</span></label></div>
+    <label class="f">مناسب لمين؟</label><input type="text" name="who" placeholder="مثلًا: الصغيرين / العيلة كلها">
+    <label class="f">ملاحظات (التكلفة، المواعيد…)</label><textarea name="note"></textarea>`,
+    f=>{S.myPlaces=S.myPlaces||[];S.myPlaces.push({id:'m'+uid(),mine:true,name:f.name,area:f.area,who:f.who,note:f.note});toast('اتضاف ✓')})},
+  delPlace(d){if(!confirm('أمسح المكان ده؟'))return;S.myPlaces=(S.myPlaces||[]).filter(p=>p.id!==d.id);save();render()},
   callHome(){const p=getMomPhone();if(p)openWa(p);else phoneSheet('رقم واتساب المدام','',ph=>{try{localStorage.setItem(PK,ph)}catch(e){}openWa(ph)})},
   saveMomPhone(){const p=cleanPhone($('#momPhone').value);if(p&&p.length<10){toast('الرقم مش مظبوط');return}try{localStorage.setItem(PK,p)}catch(e){}toast('اتحفظ ✓');render()},
   callDad(){const p=cleanPhone(S.settings.dadPhone);if(p.length>=10)openWa(p);else phoneSheet('رقم واتساب بابا',S.settings.dadPhone,ph=>{S.settings.dadPhone=ph;save();openWa(ph)})},
